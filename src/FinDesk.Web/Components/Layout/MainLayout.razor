@@ -5,16 +5,24 @@
 @inject NavigationManager Nav
 
 <div class="shell">
-    <aside class="sidebar">
+    @if (_mobileMenuOpen)
+    {
+        <div class="drawer-backdrop" @onclick="CloseMenu"></div>
+    }
+
+    <aside class="sidebar @(_mobileMenuOpen ? "open" : "")">
         <div class="brand">
-            <div class="brand-badge">FD</div>
-            <div>
-                <div class="brand-name">FinDesk</div>
-                <div class="brand-sub">IMPREST &amp; PETTY CASH</div>
+            <div class="brand-row">
+                <div class="brand-badge">FD</div>
+                <div>
+                    <div class="brand-name">FinDesk</div>
+                    <div class="brand-sub">IMPREST &amp; PETTY CASH</div>
+                </div>
             </div>
+            <button class="drawer-close" type="button" aria-label="Close navigation" @onclick="CloseMenu">✕</button>
         </div>
 
-        <nav class="nav-list">
+        <nav class="nav-list" @onclick="CloseMenu">
             <div class="nav-group">WORKSPACE</div>
             <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><span class="ico emerald">◫</span> Dashboard</NavLink>
             <NavLink class="nav-item" href="imprest"><span class="ico emerald">▣</span> Imprest Funds</NavLink>
@@ -38,14 +46,18 @@
     <div class="main-area">
         <header class="topbar">
             <div class="topbar-left">
+                <button class="menu-toggle" type="button" aria-label="Open menu" @onclick="ToggleMenu">
+                    <span>☰</span>
+                </button>
+                <div class="topbar-brand-mini">FD</div>
                 <span class="company-title">@CompanyName</span>
                 @if (HasDemoData)
                 {
-                    <span class="badge badge-demo">DEMO ENVIRONMENT</span>
+                    <span class="badge badge-demo">DEMO</span>
                 }
             </div>
             <div class="cash-pill">
-                Available Petty Cash: <strong>@AvailableCash</strong>
+                <span class="cash-label">Available Cash: </span><strong>@AvailableCash</strong>
             </div>
         </header>
 
@@ -60,12 +72,16 @@
     private string CurrencyBadge { get; set; } = "INR (₹)";
     private string AvailableCash { get; set; } = "₹0.00";
     private bool HasDemoData { get; set; }
+    private bool _mobileMenuOpen;
 
     protected override async Task OnInitializedAsync()
     {
         HeaderNotifier.OnStateChanged += HandleHeaderRefreshAsync;
         await LoadHeaderAsync();
     }
+
+    private void ToggleMenu() => _mobileMenuOpen = !_mobileMenuOpen;
+    private void CloseMenu() => _mobileMenuOpen = false;
 
     private async Task HandleHeaderRefreshAsync()
     {

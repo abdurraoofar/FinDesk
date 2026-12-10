@@ -16,7 +16,7 @@
 </div>
 
 <div class="card no-print">
-    <div style="display:grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap:12px; align-items:end;">
+    <div class="filter-grid-reports">
         <div class="form-group" style="margin:0;">
             <label>Filter by Imprest Fund</label>
             <select value="@_fundId" @onchange="OnFundChangedAsync">
@@ -72,91 +72,97 @@
             </div>
             <div class="cash-pill">Closing Balance: <strong>@_report.ClosingCashBalanceDisplay</strong></div>
         </div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Code</th>
-                    <th>Imprest Fund</th>
-                    <th class="right">Initial Allocation</th>
-                    <th class="right">+ Replenishments</th>
-                    <th class="right">- Expenses</th>
-                    <th class="right">Closing Balance</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var f in _report.CashBalanceStatement)
-                {
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>@f.Code</td>
-                        <td style="font-weight:600;">@f.Name</td>
-                        <td class="right">@f.InitialBalanceDisplay</td>
-                        <td class="right text-emerald">@f.TotalReplenishmentsDisplay</td>
-                        <td class="right text-red">@f.TotalExpensesDisplay</td>
-                        <td class="right text-emerald" style="font-weight:700;">@f.AvailableBalanceDisplay</td>
+                        <th>Code</th>
+                        <th>Imprest Fund</th>
+                        <th class="right">Initial Allocation</th>
+                        <th class="right">+ Replenishments</th>
+                        <th class="right">- Expenses</th>
+                        <th class="right">Closing Balance</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var f in _report.CashBalanceStatement)
+                    {
+                        <tr>
+                            <td class="nowrap">@f.Code</td>
+                            <td style="font-weight:600;">@f.Name</td>
+                            <td class="right nowrap">@f.InitialBalanceDisplay</td>
+                            <td class="right nowrap text-emerald">@f.TotalReplenishmentsDisplay</td>
+                            <td class="right nowrap text-red">@f.TotalExpensesDisplay</td>
+                            <td class="right nowrap text-emerald" style="font-weight:700;">@f.AvailableBalanceDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="split-equal">
         <div class="card">
             <h2 class="card-title">Category-Wise Expense Summary</h2>
             <p class="muted" style="margin:0 0 12px;">Expense share across categories</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Category</th>
-                        <th class="right">Count</th>
-                        <th>Share</th>
-                        <th class="right">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var c in _report.CategoryBreakdown)
-                    {
+            <div class="table-wrap">
+                <table>
+                    <thead>
                         <tr>
-                            <td style="font-weight:600;">@c.CategoryName</td>
-                            <td class="right">@c.TransactionCount</td>
-                            <td style="min-width:110px;">
-                                <div class="progress-track" style="margin-bottom:3px;">
-                                    <div class="progress-fill" style="width:@c.SharePercentage.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%"></div>
-                                </div>
-                                <span class="muted" style="font-size:11px;">@c.ShareDisplay</span>
-                            </td>
-                            <td class="right" style="font-weight:700;">@c.TotalAmountDisplay</td>
+                            <th>Category</th>
+                            <th class="right">Count</th>
+                            <th>Share</th>
+                            <th class="right">Amount</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in _report.CategoryBreakdown)
+                        {
+                            <tr>
+                                <td style="font-weight:600;">@c.CategoryName</td>
+                                <td class="right nowrap">@c.TransactionCount</td>
+                                <td style="min-width:100px;">
+                                    <div class="progress-track" style="margin-bottom:3px;">
+                                        <div class="progress-fill" style="width:@c.SharePercentage.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                    <span class="muted" style="font-size:11px;">@c.ShareDisplay</span>
+                                </td>
+                                <td class="right nowrap" style="font-weight:700;">@c.TotalAmountDisplay</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="card">
             <h2 class="card-title">Monthly Expense &amp; Cash Flow Summary</h2>
             <p class="muted" style="margin:0 0 12px;">Month-by-month disbursements and top-ups</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Month</th>
-                        <th class="right">Exp #</th>
-                        <th class="right">Expenses</th>
-                        <th class="right">Replenished</th>
-                        <th class="right">Net Change</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var m in _report.MonthlySummary)
-                    {
+            <div class="table-wrap">
+                <table>
+                    <thead>
                         <tr>
-                            <td style="font-weight:600;">@m.MonthLabel</td>
-                            <td class="right">@m.ExpenseCount</td>
-                            <td class="right text-red">@m.TotalExpensesDisplay</td>
-                            <td class="right text-emerald">@m.TotalReplenishmentsDisplay</td>
-                            <td class="right" style="font-weight:700;">@m.NetCashChangeDisplay</td>
+                            <th>Month</th>
+                            <th class="right">Exp #</th>
+                            <th class="right">Expenses</th>
+                            <th class="right">Replenished</th>
+                            <th class="right">Net Change</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in _report.MonthlySummary)
+                        {
+                            <tr>
+                                <td class="nowrap" style="font-weight:600;">@m.MonthLabel</td>
+                                <td class="right nowrap">@m.ExpenseCount</td>
+                                <td class="right nowrap text-red">@m.TotalExpensesDisplay</td>
+                                <td class="right nowrap text-emerald">@m.TotalReplenishmentsDisplay</td>
+                                <td class="right nowrap" style="font-weight:700;">@m.NetCashChangeDisplay</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -171,33 +177,35 @@
                 <span class="badge badge-replenishment" style="padding:6px 10px;">Replenishments: @_report.PeriodReplenishmentsDisplay</span>
             </div>
         </div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Voucher / Ref</th>
-                    <th>Type</th>
-                    <th>Imprest Fund</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th class="right">Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var t in _report.TransactionStatement)
-                {
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>@t.Date.ToString("dd MMM yyyy")</td>
-                        <td>@t.ReferenceOrVoucher</td>
-                        <td><span class="badge @(t.IsExpense ? "badge-expense" : "badge-replenishment")">@t.TypeLabel</span></td>
-                        <td>@t.ImprestFundName</td>
-                        <td>@t.CategoryName</td>
-                        <td>@t.Description</td>
-                        <td class="right @(t.IsExpense ? "text-red" : "text-emerald")" style="font-weight:700;">@t.SignedAmountDisplay</td>
+                        <th>Date</th>
+                        <th>Voucher / Ref</th>
+                        <th>Type</th>
+                        <th>Imprest Fund</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="right">Amount</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var t in _report.TransactionStatement)
+                    {
+                        <tr>
+                            <td class="nowrap">@t.Date.ToString("dd MMM yyyy")</td>
+                            <td class="nowrap">@t.ReferenceOrVoucher</td>
+                            <td><span class="badge @(t.IsExpense ? "badge-expense" : "badge-replenishment")">@t.TypeLabel</span></td>
+                            <td class="nowrap">@t.ImprestFundName</td>
+                            <td class="nowrap">@t.CategoryName</td>
+                            <td>@t.Description</td>
+                            <td class="right nowrap @(t.IsExpense ? "text-red" : "text-emerald")" style="font-weight:700;">@t.SignedAmountDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }
 
