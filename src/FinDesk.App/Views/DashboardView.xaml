@@ -1,23 +1,25 @@
 <UserControl x:Class="FinDesk.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,24">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:FinDesk.App.Helpers">
+    <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
         <StackPanel>
-            <!-- Header -->
-            <Grid Margin="0,0,0,18">
+            <!-- Responsive Header -->
+            <Grid helpers:ResponsiveBehavior.StackBelowWidth="620" Margin="0,0,0,18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel>
+                <StackPanel Grid.Column="0">
                     <TextBlock Text="Executive Dashboard" Style="{StaticResource PageTitleStyle}" />
                     <TextBlock Text="Live imprest allocation, petty cash availability, and recent ledger activity" Style="{StaticResource PageSubtitleStyle}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="↻ Refresh" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" Margin="0,0,10,0" />
-                    <Button Content="+ Replenish Cash" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding GoToReplenishmentCommand}" Margin="0,0,10,0" />
-                    <Button Content="+ Add Expense" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GoToAddExpenseCommand}" />
-                </StackPanel>
+                <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="↻ Refresh" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" Margin="0,0,8,6" />
+                    <Button Content="+ Replenish Cash" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding GoToReplenishmentCommand}" Margin="0,0,8,6" />
+                    <Button Content="+ Add Expense" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GoToAddExpenseCommand}" Margin="0,0,0,6" />
+                </WrapPanel>
             </Grid>
 
             <!-- Demo Data Disclosure Banner -->
@@ -38,8 +40,14 @@
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="#B91C1C" FontSize="13" TextWrapping="Wrap" />
             </Border>
 
-            <!-- 4 KPI Cards -->
-            <UniformGrid Columns="4" Margin="0,0,0,20">
+            <!-- 4 Responsive KPI Cards -->
+            <UniformGrid Columns="4" helpers:ResponsiveBehavior.AdaptiveColumns="True"
+                         helpers:ResponsiveBehavior.WideColumns="4"
+                         helpers:ResponsiveBehavior.MediumColumns="2"
+                         helpers:ResponsiveBehavior.NarrowColumns="1"
+                         helpers:ResponsiveBehavior.MediumBreakpoint="860"
+                         helpers:ResponsiveBehavior.NarrowBreakpoint="480"
+                         Margin="0,0,0,20">
                 <!-- Total Imprest Allocation -->
                 <Border Style="{StaticResource FinCard}" Margin="0,0,12,0">
                     <StackPanel>
@@ -83,10 +91,10 @@
                 </Border>
             </UniformGrid>
 
-            <!-- Main Content Grid -->
-            <Grid>
+            <!-- Main Content Grid (Stacks vertically below 860px) -->
+            <Grid helpers:ResponsiveBehavior.StackBelowWidth="860">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.65*" />
+                    <ColumnDefinition Width="1.75*" />
                     <ColumnDefinition Width="18" />
                     <ColumnDefinition Width="1*" />
                 </Grid.ColumnDefinitions>
@@ -109,12 +117,12 @@
 
                         <DataGrid ItemsSource="{Binding RecentTransactions}" Style="{StaticResource FinDataGridStyle}" MaxHeight="360">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd MMM yyyy}" Width="105" />
-                                <DataGridTextColumn Header="VOUCHER / REF" Binding="{Binding ReferenceOrVoucher}" Width="125" />
-                                <DataGridTemplateColumn Header="TYPE" Width="115">
+                                <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd MMM yyyy}" Width="98" />
+                                <DataGridTextColumn Header="VOUCHER / REF" Binding="{Binding ReferenceOrVoucher}" Width="112" />
+                                <DataGridTemplateColumn Header="TYPE" Width="86">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Left">
+                                            <Border CornerRadius="4" Padding="7,3" HorizontalAlignment="Left">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="Background" Value="#ECFDF5" />
@@ -141,19 +149,21 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="125" />
-                                <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description}" Width="*" />
-                                <DataGridTemplateColumn Header="ORIGIN" Width="72">
+                                <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="108" />
+                                <DataGridTemplateColumn Header="DESCRIPTION" Width="*" MinWidth="95">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border Visibility="{Binding IsDemoData, Converter={StaticResource BoolToVis}}"
-                                                    Background="#FEF3C7" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                                <TextBlock Text="DEMO" FontSize="10" FontWeight="Bold" Foreground="#92400E" />
-                                            </Border>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" Visibility="{Binding IsDemoData, Converter={StaticResource BoolToVis}}"
+                                                        Background="#FEF3C7" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="DEMO" FontSize="9.5" FontWeight="Bold" Foreground="#92400E" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </DockPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="AMOUNT" Width="120">
+                                <DataGridTemplateColumn Header="AMOUNT" Width="98">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding SignedAmountDisplay}" FontWeight="SemiBold" HorizontalAlignment="Right">
@@ -227,15 +237,15 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                    <WrapPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,6,0" />
                                                         <Border Visibility="{Binding IsDemoData, Converter={StaticResource BoolToVis}}"
-                                                                Background="#FEF3C7" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                Background="#FEF3C7" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
                                                             <TextBlock Text="DEMO" FontSize="9.5" FontWeight="Bold" Foreground="#92400E" />
                                                         </Border>
-                                                    </StackPanel>
-                                                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0">
+                                                    </WrapPanel>
+                                                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap">
                                                         <Run Text="{Binding Code, Mode=OneWay}" /><Run Text=" • Init: " /><Run Text="{Binding InitialBalanceDisplay, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </StackPanel>

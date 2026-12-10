@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using FinDesk.App.Data;
 using FinDesk.App.Models;
@@ -166,8 +168,47 @@ public sealed class FinDeskServiceTests : IDisposable
                 var window = new FinDesk.App.MainWindow { DataContext = mainVm };
                 window.Measure(new Size(1360, 840));
                 window.Arrange(new Rect(0, 0, 1360, 840));
+                window.UpdateLayout();
+                window.ApplyResponsiveShell(1360);
+                Assert.False(window.IsCompactMode);
+                Assert.False(window.IsDrawerOpen);
 
-                object[] views =
+                // Verify narrow compact layout & drawer toggle
+                window.ApplyResponsiveShell(480);
+                Assert.True(window.IsCompactMode);
+                Assert.False(window.IsDrawerOpen);
+                window.ToggleDrawer(true);
+                Assert.True(window.IsDrawerOpen);
+                window.ToggleDrawer(false);
+                Assert.False(window.IsDrawerOpen);
+
+                // Restore wide
+                window.ApplyResponsiveShell(1360);
+                Assert.False(window.IsCompactMode);
+
+                var snapDir = Environment.GetEnvironmentVariable("FINDESK_SNAPSHOT_DIR");
+                if (!string.IsNullOrWhiteSpace(snapDir))
+                {
+                    Directory.CreateDirectory(snapDir);
+                    RenderSnapshot(window, 1360, 840, Path.Combine(snapDir, "wide_dashboard.png"));
+
+                    window.ApplyResponsiveShell(480);
+                    RenderSnapshot(window, 480, 820, Path.Combine(snapDir, "narrow_dashboard.png"));
+
+                    window.ToggleDrawer(true);
+                    RenderSnapshot(window, 480, 820, Path.Combine(snapDir, "narrow_drawer.png"));
+                    window.ToggleDrawer(false);
+
+                    mainVm.NavigateAsync("Imprest").GetAwaiter().GetResult();
+                    RenderSnapshot(window, 480, 860, Path.Combine(snapDir, "narrow_imprest.png"));
+
+                    mainVm.NavigateAsync("Reports").GetAwaiter().GetResult();
+                    RenderSnapshot(window, 480, 860, Path.Combine(snapDir, "narrow_reports.png"));
+
+                    window.ApplyResponsiveShell(1360);
+                }
+
+                FrameworkElement[] views =
                 [
                     new DashboardView { DataContext = mainVm.DashboardVm },
                     new ImprestView { DataContext = mainVm.ImprestVm },
@@ -178,10 +219,15 @@ public sealed class FinDeskServiceTests : IDisposable
                     new SettingsView { DataContext = mainVm.SettingsVm }
                 ];
 
-                foreach (FrameworkElement v in views)
+                Size[] viewportSizes = [new Size(1100, 760), new Size(760, 720), new Size(460, 760)];
+                foreach (var size in viewportSizes)
                 {
-                    v.Measure(new Size(1100, 760));
-                    v.Arrange(new Rect(0, 0, 1100, 760));
+                    foreach (var v in views)
+                    {
+                        v.Measure(size);
+                        v.Arrange(new Rect(new Point(0, 0), size));
+                        v.UpdateLayout();
+                    }
                 }
 
                 var sampleReport = new ReportsData
@@ -212,6 +258,26 @@ public sealed class FinDeskServiceTests : IDisposable
         thread.Join();
 
         Assert.Null(uiException);
+    }
+
+    private static void RenderSnapshot(FinDesk.App.MainWindow window, int width, int height, string filePath)
+    {
+        var root = (FrameworkElement)window.Content;
+        root.Width = width;
+        root.Height = height;
+        for (var i = 0; i < 2; i++)
+        {
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            root.UpdateLayout();
+        }
+
+        var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(root);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(filePath);
+        encoder.Save(fs);
     }
 
     [Fact]

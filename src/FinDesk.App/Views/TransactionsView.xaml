@@ -1,112 +1,136 @@
 <UserControl x:Class="FinDesk.App.Views.TransactionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="28,24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <!-- Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,16">
-            <StackPanel>
-                <TextBlock Text="Transactions Ledger" Style="{StaticResource PageTitleStyle}" />
-                <TextBlock Text="Complete audit history of all petty cash expenses and replenishments" Style="{StaticResource PageSubtitleStyle}" />
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,6" Margin="0,0,10,0">
-                    <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}">
-                        <Run Text="Records: " /><Run Text="{Binding FilteredCount, Mode=OneWay}" FontWeight="Bold" Foreground="#0F172A" />
-                    </TextBlock>
-                </Border>
-                <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="12,6" Margin="0,0,10,0">
-                    <TextBlock FontSize="12.5" Foreground="#991B1B">
-                        <Run Text="Expenses: " /><Run Text="{Binding FilteredExpensesDisplay, Mode=OneWay}" FontWeight="Bold" />
-                    </TextBlock>
-                </Border>
-                <Border Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6" Padding="12,6" Margin="0,0,10,0">
-                    <TextBlock FontSize="12.5" Foreground="#065F46">
-                        <Run Text="Replenished: " /><Run Text="{Binding FilteredReplenishmentsDisplay, Mode=OneWay}" FontWeight="Bold" />
-                    </TextBlock>
-                </Border>
-                <Button Content="↻ Refresh" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" Padding="12,6" />
-            </StackPanel>
-        </Grid>
-
-        <!-- Filters Bar -->
-        <Border Grid.Row="1" Style="{StaticResource FinCard}" Padding="16" Margin="0,0,0,16">
-            <Grid>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:FinDesk.App.Helpers">
+    <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
+        <StackPanel>
+            <!-- Responsive Header -->
+            <Grid helpers:ResponsiveBehavior.StackBelowWidth="660" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.6*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="1*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="0.9*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="0.85*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="0.85*" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Search Description / Voucher / Ref" Style="{StaticResource FieldLabelStyle}" />
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FinTextBoxStyle}" />
+                    <TextBlock Text="Transactions Ledger" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Complete audit history of all petty cash expenses and replenishments" Style="{StaticResource PageSubtitleStyle}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="Imprest Fund" Style="{StaticResource FieldLabelStyle}" />
-                    <ComboBox ItemsSource="{Binding FilterFunds}" SelectedItem="{Binding SelectedFilterFund, Mode=TwoWay}"
-                              DisplayMemberPath="Name" Style="{StaticResource FinComboBoxStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="4">
-                    <TextBlock Text="Type" Style="{StaticResource FieldLabelStyle}" />
-                    <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedTypeOption, Mode=TwoWay}"
-                              Style="{StaticResource FinComboBoxStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="6">
-                    <TextBlock Text="From Date" Style="{StaticResource FieldLabelStyle}" />
-                    <DatePicker SelectedDate="{Binding FromDate, Mode=TwoWay}" Style="{StaticResource FinDatePickerStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="8">
-                    <TextBlock Text="To Date" Style="{StaticResource FieldLabelStyle}" />
-                    <DatePicker SelectedDate="{Binding ToDate, Mode=TwoWay}" Style="{StaticResource FinDatePickerStyle}" />
-                </StackPanel>
-
-                <Button Grid.Column="10" Content="Clear" VerticalAlignment="Bottom"
-                        Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ClearFiltersCommand}" Height="36" />
+                <WrapPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,6">
+                        <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}">
+                            <Run Text="Records: " /><Run Text="{Binding FilteredCount, Mode=OneWay}" FontWeight="Bold" Foreground="#0F172A" />
+                        </TextBlock>
+                    </Border>
+                    <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,6">
+                        <TextBlock FontSize="12.5" Foreground="#991B1B">
+                            <Run Text="Expenses: " /><Run Text="{Binding FilteredExpensesDisplay, Mode=OneWay}" FontWeight="Bold" />
+                        </TextBlock>
+                    </Border>
+                    <Border Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,6">
+                        <TextBlock FontSize="12.5" Foreground="#065F46">
+                            <Run Text="Replenished: " /><Run Text="{Binding FilteredReplenishmentsDisplay, Mode=OneWay}" FontWeight="Bold" />
+                        </TextBlock>
+                    </Border>
+                    <Button Content="↻ Refresh" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" Margin="0,0,0,6" />
+                </WrapPanel>
             </Grid>
-        </Border>
 
-        <!-- Ledger Grid -->
-        <Border Grid.Row="2" Style="{StaticResource FinCard}" Padding="0">
-            <Grid>
-                <DataGrid ItemsSource="{Binding Transactions}" Style="{StaticResource FinDataGridStyle}" BorderThickness="0">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd MMM yyyy}" Width="110" />
-                        <DataGridTextColumn Header="VOUCHER / REF" Binding="{Binding ReferenceOrVoucher}" Width="140" />
-                        <DataGridTemplateColumn Header="TYPE" Width="120">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Left">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Background" Value="#ECFDF5" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsExpense}" Value="True">
-                                                        <Setter Property="Background" Value="#FEF2F2" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <TextBlock Text="{Binding TypeLabel}" FontSize="11.5" FontWeight="SemiBold">
+            <!-- Adaptive Filters Bar -->
+            <Border Style="{StaticResource FinCard}" Padding="16" Margin="0,0,0,16">
+                <UniformGrid Columns="6" helpers:ResponsiveBehavior.AdaptiveColumns="True"
+                             helpers:ResponsiveBehavior.WideColumns="6"
+                             helpers:ResponsiveBehavior.MediumColumns="2"
+                             helpers:ResponsiveBehavior.NarrowColumns="1"
+                             helpers:ResponsiveBehavior.MediumBreakpoint="940"
+                             helpers:ResponsiveBehavior.NarrowBreakpoint="500">
+                    <StackPanel>
+                        <TextBlock Text="Search Description / Voucher / Ref" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FinTextBoxStyle}" />
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="Imprest Fund" Style="{StaticResource FieldLabelStyle}" />
+                        <ComboBox ItemsSource="{Binding FilterFunds}" SelectedItem="{Binding SelectedFilterFund, Mode=TwoWay}"
+                                  DisplayMemberPath="Name" Style="{StaticResource FinComboBoxStyle}" />
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="Type" Style="{StaticResource FieldLabelStyle}" />
+                        <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedTypeOption, Mode=TwoWay}"
+                                  Style="{StaticResource FinComboBoxStyle}" />
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="From Date" Style="{StaticResource FieldLabelStyle}" />
+                        <DatePicker SelectedDate="{Binding FromDate, Mode=TwoWay}" Style="{StaticResource FinDatePickerStyle}" />
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="To Date" Style="{StaticResource FieldLabelStyle}" />
+                        <DatePicker SelectedDate="{Binding ToDate, Mode=TwoWay}" Style="{StaticResource FinDatePickerStyle}" />
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Bottom">
+                        <Button Content="Clear Filters" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ClearFiltersCommand}" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <!-- Ledger Grid -->
+            <Border Style="{StaticResource FinCard}" Padding="0">
+                <Grid MinHeight="260">
+                    <DataGrid ItemsSource="{Binding Transactions}" Style="{StaticResource FinDataGridStyle}" BorderThickness="0" MaxHeight="520">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd MMM yyyy}" Width="110" />
+                            <DataGridTextColumn Header="VOUCHER / REF" Binding="{Binding ReferenceOrVoucher}" Width="140" />
+                            <DataGridTemplateColumn Header="TYPE" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Left">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#ECFDF5" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsExpense}" Value="True">
+                                                            <Setter Property="Background" Value="#FEF2F2" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding TypeLabel}" FontSize="11.5" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#059669" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsExpense}" Value="True">
+                                                                <Setter Property="Foreground" Value="#DC2626" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="IMPREST FUND" Binding="{Binding ImprestFundName}" Width="170" />
+                            <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="135" />
+                            <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description}" Width="*" MinWidth="170" />
+                            <DataGridTemplateColumn Header="ORIGIN" Width="75">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Visibility="{Binding IsDemoData, Converter={StaticResource BoolToVis}}"
+                                                Background="#FEF3C7" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
+                                            <TextBlock Text="DEMO" FontSize="10" FontWeight="Bold" Foreground="#92400E" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="AMOUNT" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding SignedAmountDisplay}" FontWeight="Bold" HorizontalAlignment="Right">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="#059669" />
@@ -118,53 +142,22 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                    </Border>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="IMPREST FUND" Binding="{Binding ImprestFundName}" Width="180" />
-                        <DataGridTextColumn Header="CATEGORY" Binding="{Binding CategoryName}" Width="140" />
-                        <DataGridTextColumn Header="DESCRIPTION" Binding="{Binding Description}" Width="*" />
-                        <DataGridTemplateColumn Header="ORIGIN" Width="75">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Border Visibility="{Binding IsDemoData, Converter={StaticResource BoolToVis}}"
-                                            Background="#FEF3C7" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                        <TextBlock Text="DEMO" FontSize="10" FontWeight="Bold" Foreground="#92400E" />
-                                    </Border>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="AMOUNT" Width="130">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding SignedAmountDisplay}" FontWeight="Bold" HorizontalAlignment="Right">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="#059669" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsExpense}" Value="True">
-                                                        <Setter Property="Foreground" Value="#DC2626" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
 
-                <TextBlock Text="No transactions match the current filter criteria."
-                           Visibility="{Binding Transactions.Count, Converter={StaticResource ZeroToVis}}"
-                           Foreground="{StaticResource TextMutedBrush}" FontSize="13.5"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Grid>
-        </Border>
+                    <TextBlock Text="No transactions match the current filter criteria."
+                               Visibility="{Binding Transactions.Count, Converter={StaticResource ZeroToVis}}"
+                               Foreground="{StaticResource TextMutedBrush}" FontSize="13.5"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
 
-        <!-- Audit Footer -->
-        <TextBlock Grid.Row="3" Text="Audit Integrity: Financial transactions are immutable ledger entries and cannot be silently deleted."
-                   FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="2,10,0,0" />
-    </Grid>
+            <!-- Audit Footer -->
+            <TextBlock Text="Audit Integrity: Financial transactions are immutable ledger entries and cannot be silently deleted."
+                       FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -3,34 +3,84 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="FinDesk — Accounting &amp; Imprest Management"
         Width="1360" Height="840"
-        MinWidth="1140" MinHeight="700"
+        MinWidth="460" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource CanvasBgBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="248" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Dark Navy Sidebar -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBgBrush}">
+        <!-- Main Right Shell: Top Bar + Page Host -->
+        <DockPanel x:Name="MainShell" Grid.Column="1" Background="{StaticResource CanvasBgBrush}">
+            <!-- Responsive Top Header Bar -->
+            <Border DockPanel.Dock="Top" MinHeight="58" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="18,10">
+                <DockPanel LastChildFill="True">
+                    <Border DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                            Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="20" Padding="12,6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Available: " FontSize="12" Foreground="#065F46" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding HeaderAvailableCash}" FontSize="13" FontWeight="Bold" Foreground="#059669" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <DockPanel VerticalAlignment="Center">
+                        <Button x:Name="MenuToggleButton" DockPanel.Dock="Left"
+                                Content="☰" FontSize="17" Width="40" MinHeight="40" Padding="0" Margin="0,0,10,0"
+                                Visibility="Collapsed" Click="OnMenuToggleClick"
+                                ToolTip="Open navigation menu" AutomationProperties.Name="Open navigation menu"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CompanyName}" FontSize="14.5" FontWeight="SemiBold" Foreground="#0F172A"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420" Margin="0,2,10,2" />
+                            <Border Visibility="{Binding HasDemoData, Converter={StaticResource BoolToVis}}"
+                                    Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="0,2,0,2" VerticalAlignment="Center">
+                                <TextBlock Text="DEMO" FontSize="10" FontWeight="Bold" Foreground="#92400E" />
+                            </Border>
+                        </WrapPanel>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Active Screen Host -->
+            <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
+        </DockPanel>
+
+        <!-- Tap-Outside Backdrop for Compact Drawer -->
+        <Border x:Name="DrawerBackdrop" Grid.Column="0" Grid.ColumnSpan="2"
+                Background="#7A0F172A" Visibility="Collapsed" Panel.ZIndex="10"
+                MouseLeftButtonDown="OnBackdropClick" />
+
+        <!-- Single Dark Navy Sidebar (Docked on Wide, Slide-Over Drawer on Narrow) -->
+        <Border x:Name="SidebarBorder" Grid.Column="0" Width="248" HorizontalAlignment="Left"
+                Background="{StaticResource SidebarBgBrush}" Panel.ZIndex="20">
             <DockPanel>
                 <!-- Brand Header -->
-                <Border DockPanel.Dock="Top" Padding="20,22,20,18" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
-                    <StackPanel Orientation="Horizontal">
-                        <Border Width="38" Height="38" CornerRadius="9" Background="#059669" Margin="0,0,12,0">
-                            <TextBlock Text="FD" Foreground="White" FontWeight="Bold" FontSize="15"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="FinDesk" Foreground="White" FontSize="19" FontWeight="Bold" />
-                            <TextBlock Text="IMPREST &amp; PETTY CASH" Foreground="#94A3B8" FontSize="9.5" FontWeight="SemiBold" />
+                <Border DockPanel.Dock="Top" Padding="18,18,16,16" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="38" Height="38" CornerRadius="9" Background="#059669" Margin="0,0,12,0">
+                                <TextBlock Text="FD" Foreground="White" FontWeight="Bold" FontSize="15"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="FinDesk" Foreground="White" FontSize="19" FontWeight="Bold" />
+                                <TextBlock Text="IMPREST &amp; PETTY CASH" Foreground="#94A3B8" FontSize="9.5" FontWeight="SemiBold" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+
+                        <Button x:Name="DrawerCloseButton" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Content="✕" Width="36" Height="36" FontSize="14" Foreground="#CBD5E1" Background="#1E293B"
+                                BorderThickness="0" Cursor="Hand" Visibility="Collapsed"
+                                Click="OnCloseDrawerClick" ToolTip="Close navigation menu"
+                                FocusVisualStyle="{StaticResource FinFocusVisual}" />
+                    </Grid>
                 </Border>
 
                 <!-- Footer Status -->
-                <Border DockPanel.Dock="Bottom" Margin="14,0,14,16" Padding="14,12" Background="#1E293B" CornerRadius="9">
+                <Border DockPanel.Dock="Bottom" Margin="14,8,14,16" Padding="14,12" Background="#1E293B" CornerRadius="9">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <Ellipse Width="8" Height="8" Fill="#10B981" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -43,105 +93,87 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Navigation Menu -->
-                <StackPanel Margin="0,16,0,0">
-                    <TextBlock Text="WORKSPACE" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,0,0,8" />
+                <!-- Scrollable Navigation Menu (Safe on short screens too) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                    <StackPanel x:Name="NavMenuStack" Margin="0,14,0,8">
+                        <TextBlock Text="WORKSPACE" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,0,0,8" />
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Dashboard"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Dashboard}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="◫" FontSize="14" Width="22" Foreground="#10B981" />
-                            <TextBlock Text="Dashboard" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Dashboard"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Dashboard}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="◫" FontSize="14" Width="22" Foreground="#10B981" />
+                                <TextBlock Text="Dashboard" />
+                            </StackPanel>
+                        </Button>
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Imprest"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Imprest}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="▣" FontSize="14" Width="22" Foreground="#10B981" />
-                            <TextBlock Text="Imprest Funds" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Imprest"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Imprest}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="▣" FontSize="14" Width="22" Foreground="#10B981" />
+                                <TextBlock Text="Imprest Funds" />
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock Text="CASH OPERATIONS" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,16,0,8" />
+                        <TextBlock Text="CASH OPERATIONS" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,16,0,8" />
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="AddExpense"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=AddExpense}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="−" FontSize="16" FontWeight="Bold" Width="22" Foreground="#F87171" />
-                            <TextBlock Text="Add Expense" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="AddExpense"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=AddExpense}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="−" FontSize="16" FontWeight="Bold" Width="22" Foreground="#F87171" />
+                                <TextBlock Text="Add Expense" />
+                            </StackPanel>
+                        </Button>
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Replenishment"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Replenishment}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="+" FontSize="16" FontWeight="Bold" Width="22" Foreground="#10B981" />
-                            <TextBlock Text="Replenishment" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Replenishment"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Replenishment}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="+" FontSize="16" FontWeight="Bold" Width="22" Foreground="#10B981" />
+                                <TextBlock Text="Replenishment" />
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock Text="AUDIT &amp; INSIGHTS" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,16,0,8" />
+                        <TextBlock Text="AUDIT &amp; INSIGHTS" Foreground="#64748B" FontSize="10.5" FontWeight="Bold" Margin="22,16,0,8" />
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Transactions"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Transactions}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="≡" FontSize="15" Width="22" Foreground="#94A3B8" />
-                            <TextBlock Text="Transactions" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Transactions"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Transactions}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="≡" FontSize="15" Width="22" Foreground="#94A3B8" />
+                                <TextBlock Text="Transactions" />
+                            </StackPanel>
+                        </Button>
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Reports"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Reports}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="▤" FontSize="14" Width="22" Foreground="#94A3B8" />
-                            <TextBlock Text="Reports" />
-                        </StackPanel>
-                    </Button>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Reports"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Reports}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="▤" FontSize="14" Width="22" Foreground="#94A3B8" />
+                                <TextBlock Text="Reports" />
+                            </StackPanel>
+                        </Button>
 
-                    <Button Style="{StaticResource SidebarNavButtonStyle}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Settings"
-                            Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Settings}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙" FontSize="14" Width="22" Foreground="#94A3B8" />
-                            <TextBlock Text="Settings" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                        <Button Style="{StaticResource SidebarNavButtonStyle}"
+                                Command="{Binding NavigateCommand}" CommandParameter="Settings"
+                                Click="OnNavButtonClick"
+                                Tag="{Binding ActiveNavKey, Converter={StaticResource NavKeyMatch}, ConverterParameter=Settings}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⚙" FontSize="14" Width="22" Foreground="#94A3B8" />
+                                <TextBlock Text="Settings" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
-
-        <!-- Right Shell: Top Bar + Page Host -->
-        <DockPanel Grid.Column="1" Background="{StaticResource CanvasBgBrush}">
-            <!-- Top Header Bar -->
-            <Border DockPanel.Dock="Top" Height="62" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="28,0">
-                <Grid>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CompanyName}" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" VerticalAlignment="Center" />
-                        <Border Visibility="{Binding HasDemoData, Converter={StaticResource BoolToVis}}"
-                                Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="DEMO ENVIRONMENT" FontSize="10" FontWeight="Bold" Foreground="#92400E" />
-                        </Border>
-                    </StackPanel>
-
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                            Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="20" Padding="14,6">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Available Petty Cash: " FontSize="12.5" Foreground="#065F46" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding HeaderAvailableCash}" FontSize="13.5" FontWeight="Bold" Foreground="#059669" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!-- Active Screen Host -->
-            <ContentControl Content="{Binding CurrentViewModel}" />
-        </DockPanel>
     </Grid>
 </Window>
