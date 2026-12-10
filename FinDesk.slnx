@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinDesk.App/FinDesk.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinDesk.Tests/FinDesk.Tests.csproj" />
+  </Folder>
+</Solution>

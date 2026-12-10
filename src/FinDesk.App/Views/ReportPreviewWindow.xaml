@@ -1,0 +1,27 @@
+<Window x:Class="FinDesk.App.Views.ReportPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FinDesk — Print-Friendly Financial Report"
+        Width="920" Height="780"
+        MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#F1F5F9">
+    <DockPanel>
+        <!-- Action Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#0F172A" Padding="20,12">
+            <Grid>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Print-Friendly Financial Report" Foreground="White" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="Use Print to send to a physical printer or Microsoft Print to PDF" Foreground="#94A3B8" FontSize="11.5" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="Print / Save via Printer..." Style="{StaticResource PrimaryButtonStyle}" Click="OnPrintClick" Margin="0,0,10,0" />
+                    <Button Content="Close" Style="{StaticResource SecondaryButtonStyle}" Click="OnCloseClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Printable Document Viewer -->
+        <FlowDocumentScrollViewer x:Name="DocViewer" Margin="18" Background="White" VerticalScrollBarVisibility="Auto" />
+    </DockPanel>
+</Window>
