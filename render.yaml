@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: findesk-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: FINDESK_DB_PATH
+        value: /tmp/findesk_demo.db

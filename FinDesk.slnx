@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/FinDesk.App/FinDesk.App.csproj" />
+    <Project Path="src/FinDesk.Web/FinDesk.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FinDesk.Tests/FinDesk.Tests.csproj" />

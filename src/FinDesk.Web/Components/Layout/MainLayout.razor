@@ -1,0 +1,92 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject IFinDeskService FinDeskService
+@inject WebHeaderNotifier HeaderNotifier
+@inject NavigationManager Nav
+
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-badge">FD</div>
+            <div>
+                <div class="brand-name">FinDesk</div>
+                <div class="brand-sub">IMPREST &amp; PETTY CASH</div>
+            </div>
+        </div>
+
+        <nav class="nav-list">
+            <div class="nav-group">WORKSPACE</div>
+            <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><span class="ico emerald">◫</span> Dashboard</NavLink>
+            <NavLink class="nav-item" href="imprest"><span class="ico emerald">▣</span> Imprest Funds</NavLink>
+
+            <div class="nav-group">CASH OPERATIONS</div>
+            <NavLink class="nav-item" href="add-expense"><span class="ico red">−</span> Add Expense</NavLink>
+            <NavLink class="nav-item" href="replenishment"><span class="ico emerald">+</span> Replenishment</NavLink>
+
+            <div class="nav-group">AUDIT &amp; INSIGHTS</div>
+            <NavLink class="nav-item" href="transactions"><span class="ico">≡</span> Transactions</NavLink>
+            <NavLink class="nav-item" href="reports"><span class="ico">▤</span> Reports</NavLink>
+            <NavLink class="nav-item" href="settings"><span class="ico">⚙</span> Settings</NavLink>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-row"><span class="dot"></span> SQLite Live Ledger</div>
+            <div class="meta-row"><span>@CurrencyBadge</span><span>Live Web MVP</span></div>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <div class="topbar-left">
+                <span class="company-title">@CompanyName</span>
+                @if (HasDemoData)
+                {
+                    <span class="badge badge-demo">DEMO ENVIRONMENT</span>
+                }
+            </div>
+            <div class="cash-pill">
+                Available Petty Cash: <strong>@AvailableCash</strong>
+            </div>
+        </header>
+
+        <main class="content">
+            @Body
+        </main>
+    </div>
+</div>
+
+@code {
+    private string CompanyName { get; set; } = "FinDesk";
+    private string CurrencyBadge { get; set; } = "INR (₹)";
+    private string AvailableCash { get; set; } = "₹0.00";
+    private bool HasDemoData { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        HeaderNotifier.OnStateChanged += HandleHeaderRefreshAsync;
+        await LoadHeaderAsync();
+    }
+
+    private async Task HandleHeaderRefreshAsync()
+    {
+        await InvokeAsync(async () =>
+        {
+            await LoadHeaderAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadHeaderAsync()
+    {
+        var summary = await FinDeskService.GetDashboardSummaryAsync();
+        CompanyName = summary.CompanyName;
+        CurrencyBadge = $"{summary.CurrencyCode} ({summary.CurrencySymbol})";
+        AvailableCash = CurrencyFormatter.Format(summary.AvailablePettyCash);
+        HasDemoData = summary.HasDemoData;
+    }
+
+    public void Dispose()
+    {
+        HeaderNotifier.OnStateChanged -= HandleHeaderRefreshAsync;
+    }
+}

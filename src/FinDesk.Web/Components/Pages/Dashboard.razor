@@ -1,0 +1,166 @@
+@page "/"
+@inject IFinDeskService FinDeskService
+@inject NavigationManager Nav
+
+<div class="page-header">
+    <div>
+        <h1>Executive Dashboard</h1>
+        <p class="subtitle">Live imprest allocation, petty cash availability, and recent ledger activity</p>
+    </div>
+    <div class="actions-row">
+        <button class="btn btn-secondary" @onclick="LoadAsync">↻ Refresh</button>
+        <a class="btn btn-secondary" href="replenishment">+ Replenish Cash</a>
+        <a class="btn btn-primary" href="add-expense">+ Add Expense</a>
+    </div>
+</div>
+
+@if (_summary?.HasDemoData == true)
+{
+    <div class="alert alert-demo">
+        <span class="badge badge-demo">DEMO DATA ACTIVE</span>
+        <span>Fictional demonstration records (₹20,000.00 initial allocation and ₹5,000.00 sample expenses leaving ₹15,000.00) are visibly tagged [DEMO].</span>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-error">@_error</div>
+}
+
+@if (_summary is not null)
+{
+    <div class="kpi-grid">
+        <div class="card">
+            <div class="kpi-label">Total Imprest Allocation</div>
+            <div class="kpi-value">@CurrencyFormatter.Format(_summary.TotalImprestAllocation)</div>
+            <div class="kpi-sub">Across @_summary.ActiveFundsCount active fund(s)</div>
+        </div>
+
+        <div class="card card-emerald">
+            <div class="kpi-label text-emerald">Available Petty Cash</div>
+            <div class="kpi-value text-emerald">@CurrencyFormatter.Format(_summary.AvailablePettyCash)</div>
+            <div class="kpi-sub text-emerald">Allocation + Replenishments - Expenses</div>
+        </div>
+
+        <div class="card">
+            <div class="kpi-label">Total Expenses</div>
+            <div class="kpi-value text-red">@CurrencyFormatter.Format(_summary.TotalExpenses)</div>
+            <div class="kpi-sub">@_summary.TotalExpenseCount recorded voucher(s)</div>
+        </div>
+
+        <div class="card">
+            <div class="kpi-label">Total Replenishments</div>
+            <div class="kpi-value text-emerald">@CurrencyFormatter.Format(_summary.TotalReplenishments)</div>
+            <div class="kpi-sub">@_summary.TotalReplenishmentCount cash top-up(s)</div>
+        </div>
+    </div>
+
+    <div class="split-2">
+        <div class="card">
+            <div class="page-header" style="margin-bottom: 12px;">
+                <div>
+                    <h2 class="card-title">Recent Transactions</h2>
+                    <p class="muted" style="margin:0;">Latest expenses and cash replenishments</p>
+                </div>
+                <a class="btn btn-secondary" href="transactions">View All →</a>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Voucher / Ref</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _summary.RecentTransactions)
+                    {
+                        <tr>
+                            <td>@item.Date.ToString("dd MMM yyyy")</td>
+                            <td>@item.ReferenceOrVoucher</td>
+                            <td>
+                                <span class="badge @(item.IsExpense ? "badge-expense" : "badge-replenishment")">@item.TypeLabel</span>
+                            </td>
+                            <td>@item.CategoryName</td>
+                            <td>
+                                @item.Description
+                                @if (item.IsDemoData)
+                                {
+                                    <span class="badge badge-demo" style="margin-left:6px;">DEMO</span>
+                                }
+                            </td>
+                            <td class="right @(item.IsExpense ? "text-red" : "text-emerald")" style="font-weight:700;">@item.SignedAmountDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div>
+            <div class="card">
+                <h2 class="card-title">Expense Breakdown</h2>
+                <p class="muted" style="margin:0 0 14px;">Spending distribution by category</p>
+
+                @foreach (var cat in _summary.TopCategories)
+                {
+                    <div style="margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; margin-bottom:4px;">
+                            <span>@cat.CategoryName</span>
+                            <span>@cat.TotalAmountDisplay <span class="muted">(@cat.ShareDisplay)</span></span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width:@cat.SharePercentage.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="card">
+                <div class="page-header" style="margin-bottom:12px;">
+                    <h2 class="card-title">Imprest Funds</h2>
+                    <a class="btn btn-secondary" href="imprest">Manage →</a>
+                </div>
+                @foreach (var f in _summary.Funds)
+                {
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; margin-bottom:8px;">
+                        <div>
+                            <div style="font-weight:600; font-size:13px;">
+                                @f.Name
+                                @if (f.IsDemoData) { <span class="badge badge-demo" style="margin-left:6px;">DEMO</span> }
+                            </div>
+                            <div class="muted" style="font-size:11.5px;">@f.Code • Init: @f.InitialBalanceDisplay</div>
+                        </div>
+                        <div class="right">
+                            <div class="text-emerald" style="font-weight:700;">@f.AvailableBalanceDisplay</div>
+                            <div class="muted" style="font-size:10.5px;">Available</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private DashboardSummary? _summary;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _error = null;
+            _summary = await FinDeskService.GetDashboardSummaryAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

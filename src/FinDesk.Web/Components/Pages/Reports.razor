@@ -1,0 +1,267 @@
+@page "/reports"
+@inject IFinDeskService FinDeskService
+@inject IJSRuntime JS
+
+<div class="page-header">
+    <div>
+        <h1>Financial Reports &amp; Statements</h1>
+        <p class="subtitle">Database-calculated balance statements, category &amp; monthly summaries, transaction statement, and print/PDF export</p>
+    </div>
+    <div class="actions-row no-print">
+        <button class="btn btn-secondary" @onclick="LoadAsync">↻ Refresh</button>
+        <button class="btn btn-secondary" @onclick="PrintAsync">Print Report</button>
+        <a class="btn btn-secondary" href="@CsvDownloadUrl" target="_blank">Export CSV</a>
+        <a class="btn btn-primary" href="@PdfDownloadUrl" target="_blank">Export PDF</a>
+    </div>
+</div>
+
+<div class="card no-print">
+    <div style="display:grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap:12px; align-items:end;">
+        <div class="form-group" style="margin:0;">
+            <label>Filter by Imprest Fund</label>
+            <select value="@_fundId" @onchange="OnFundChangedAsync">
+                <option value="0">All Imprest Funds</option>
+                @foreach (var f in _funds)
+                {
+                    <option value="@f.FundId">@f.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>From Date</label>
+            <input type="date" value="@(_fromDate?.ToString("yyyy-MM-dd"))" @onchange="OnFromChangedAsync" />
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>To Date</label>
+            <input type="date" value="@(_toDate?.ToString("yyyy-MM-dd"))" @onchange="OnToChangedAsync" />
+        </div>
+        <button class="btn btn-secondary" @onclick="ClearAsync">Reset Filters</button>
+    </div>
+</div>
+
+@if (_report is not null)
+{
+    <div class="kpi-grid">
+        <div class="card">
+            <div class="kpi-label">Initial Allocation</div>
+            <div class="kpi-value">@_report.TotalInitialAllocationDisplay</div>
+            <div class="kpi-sub">Opening imprest capital</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Total Replenishments</div>
+            <div class="kpi-value text-emerald">@_report.TotalReplenishmentsDisplay</div>
+            <div class="kpi-sub">Period: @_report.PeriodReplenishmentsDisplay</div>
+        </div>
+        <div class="card">
+            <div class="kpi-label">Total Expenses</div>
+            <div class="kpi-value text-red">@_report.TotalCumulativeExpensesDisplay</div>
+            <div class="kpi-sub">Period: @_report.TotalExpensesDisplay</div>
+        </div>
+        <div class="card card-emerald">
+            <div class="kpi-label text-emerald">Available Cash Balance</div>
+            <div class="kpi-value text-emerald">@_report.ClosingCashBalanceDisplay</div>
+            <div class="kpi-sub text-emerald">Allocation + Replenishments - Expenses</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="page-header" style="margin-bottom:12px;">
+            <div>
+                <h2 class="card-title">Cash Balance Statement</h2>
+                <p class="muted" style="margin:0;">Per-fund reconciliation calculated from SQLite</p>
+            </div>
+            <div class="cash-pill">Closing Balance: <strong>@_report.ClosingCashBalanceDisplay</strong></div>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Imprest Fund</th>
+                    <th class="right">Initial Allocation</th>
+                    <th class="right">+ Replenishments</th>
+                    <th class="right">- Expenses</th>
+                    <th class="right">Closing Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in _report.CashBalanceStatement)
+                {
+                    <tr>
+                        <td>@f.Code</td>
+                        <td style="font-weight:600;">@f.Name</td>
+                        <td class="right">@f.InitialBalanceDisplay</td>
+                        <td class="right text-emerald">@f.TotalReplenishmentsDisplay</td>
+                        <td class="right text-red">@f.TotalExpensesDisplay</td>
+                        <td class="right text-emerald" style="font-weight:700;">@f.AvailableBalanceDisplay</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="split-equal">
+        <div class="card">
+            <h2 class="card-title">Category-Wise Expense Summary</h2>
+            <p class="muted" style="margin:0 0 12px;">Expense share across categories</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="right">Count</th>
+                        <th>Share</th>
+                        <th class="right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in _report.CategoryBreakdown)
+                    {
+                        <tr>
+                            <td style="font-weight:600;">@c.CategoryName</td>
+                            <td class="right">@c.TransactionCount</td>
+                            <td style="min-width:110px;">
+                                <div class="progress-track" style="margin-bottom:3px;">
+                                    <div class="progress-fill" style="width:@c.SharePercentage.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                </div>
+                                <span class="muted" style="font-size:11px;">@c.ShareDisplay</span>
+                            </td>
+                            <td class="right" style="font-weight:700;">@c.TotalAmountDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">Monthly Expense &amp; Cash Flow Summary</h2>
+            <p class="muted" style="margin:0 0 12px;">Month-by-month disbursements and top-ups</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th class="right">Exp #</th>
+                        <th class="right">Expenses</th>
+                        <th class="right">Replenished</th>
+                        <th class="right">Net Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in _report.MonthlySummary)
+                    {
+                        <tr>
+                            <td style="font-weight:600;">@m.MonthLabel</td>
+                            <td class="right">@m.ExpenseCount</td>
+                            <td class="right text-red">@m.TotalExpensesDisplay</td>
+                            <td class="right text-emerald">@m.TotalReplenishmentsDisplay</td>
+                            <td class="right" style="font-weight:700;">@m.NetCashChangeDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="page-header" style="margin-bottom:12px;">
+            <div>
+                <h2 class="card-title">Transaction Statement</h2>
+                <p class="muted" style="margin:0;">Audited ledger entries matching selected filters (@_report.TransactionStatement.Count records)</p>
+            </div>
+            <div class="actions-row">
+                <span class="badge badge-expense" style="padding:6px 10px;">Expenses: @_report.TotalExpensesDisplay</span>
+                <span class="badge badge-replenishment" style="padding:6px 10px;">Replenishments: @_report.PeriodReplenishmentsDisplay</span>
+            </div>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Voucher / Ref</th>
+                    <th>Type</th>
+                    <th>Imprest Fund</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in _report.TransactionStatement)
+                {
+                    <tr>
+                        <td>@t.Date.ToString("dd MMM yyyy")</td>
+                        <td>@t.ReferenceOrVoucher</td>
+                        <td><span class="badge @(t.IsExpense ? "badge-expense" : "badge-replenishment")">@t.TypeLabel</span></td>
+                        <td>@t.ImprestFundName</td>
+                        <td>@t.CategoryName</td>
+                        <td>@t.Description</td>
+                        <td class="right @(t.IsExpense ? "text-red" : "text-emerald")" style="font-weight:700;">@t.SignedAmountDisplay</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<FundBalanceSummary> _funds = new();
+    private ReportsData? _report;
+    private int _fundId;
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+
+    private string QuerySuffix
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (_fundId > 0) parts.Add($"fundId={_fundId}");
+            if (_fromDate.HasValue) parts.Add($"from={_fromDate.Value:yyyy-MM-dd}");
+            if (_toDate.HasValue) parts.Add($"to={_toDate.Value:yyyy-MM-dd}");
+            return parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
+        }
+    }
+
+    private string PdfDownloadUrl => $"/api/reports/pdf{QuerySuffix}";
+    private string CsvDownloadUrl => $"/api/reports/csv{QuerySuffix}";
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _funds = await FinDeskService.GetFundsAsync();
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        int? fund = _fundId > 0 ? _fundId : null;
+        _report = await FinDeskService.GetReportsAsync(_fromDate, _toDate, fund);
+    }
+
+    private async Task OnFundChangedAsync(ChangeEventArgs e)
+    {
+        _fundId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        await RefreshAsync();
+    }
+
+    private async Task OnFromChangedAsync(ChangeEventArgs e)
+    {
+        _fromDate = DateTime.TryParse(e.Value?.ToString(), out var dt) ? dt : null;
+        await RefreshAsync();
+    }
+
+    private async Task OnToChangedAsync(ChangeEventArgs e)
+    {
+        _toDate = DateTime.TryParse(e.Value?.ToString(), out var dt) ? dt : null;
+        await RefreshAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        _fundId = 0;
+        _fromDate = null;
+        _toDate = null;
+        await RefreshAsync();
+    }
+
+    private async Task PrintAsync() => await JS.InvokeVoidAsync("print");
+}

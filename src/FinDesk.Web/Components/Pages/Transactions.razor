@@ -1,0 +1,168 @@
+@page "/transactions"
+@inject IFinDeskService FinDeskService
+
+<div class="page-header">
+    <div>
+        <h1>Transactions Ledger</h1>
+        <p class="subtitle">Complete audit history of all petty cash expenses and replenishments</p>
+    </div>
+    <div class="actions-row">
+        <span class="badge" style="background:#fff; border:1px solid var(--border); padding:7px 12px; font-size:12.5px;">
+            Records: @_items.Count
+        </span>
+        <span class="badge badge-expense" style="padding:7px 12px; font-size:12.5px;">
+            Expenses: @CurrencyFormatter.Format(_items.Where(i => i.IsExpense).Sum(i => i.Amount))
+        </span>
+        <span class="badge badge-replenishment" style="padding:7px 12px; font-size:12.5px;">
+            Replenished: @CurrencyFormatter.Format(_items.Where(i => i.IsReplenishment).Sum(i => i.Amount))
+        </span>
+        <button class="btn btn-secondary" @onclick="LoadAsync">↻ Refresh</button>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display:grid; grid-template-columns: 1.5fr 1fr 0.9fr 0.9fr 0.9fr auto; gap:12px; align-items:end;">
+        <div class="form-group" style="margin:0;">
+            <label>Search Description / Voucher / Ref</label>
+            <input type="text" value="@_search" @oninput="OnSearchInputAsync" placeholder="Search..." />
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>Imprest Fund</label>
+            <select value="@_fundId" @onchange="OnFundChangedAsync">
+                <option value="0">All Imprest Funds</option>
+                @foreach (var f in _funds)
+                {
+                    <option value="@f.FundId">@f.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>Type</label>
+            <select value="@_type" @onchange="OnTypeChangedAsync">
+                <option value="All">All</option>
+                <option value="Expense">Expense</option>
+                <option value="Replenishment">Replenishment</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>From Date</label>
+            <input type="date" value="@(_fromDate?.ToString("yyyy-MM-dd"))" @onchange="OnFromChangedAsync" />
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>To Date</label>
+            <input type="date" value="@(_toDate?.ToString("yyyy-MM-dd"))" @onchange="OnToChangedAsync" />
+        </div>
+        <button class="btn btn-secondary" @onclick="ClearAsync">Clear</button>
+    </div>
+</div>
+
+<div class="card" style="padding:0; overflow-x:auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Voucher / Ref</th>
+                <th>Type</th>
+                <th>Imprest Fund</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th class="right">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in _items)
+            {
+                <tr>
+                    <td>@item.Date.ToString("dd MMM yyyy")</td>
+                    <td>@item.ReferenceOrVoucher</td>
+                    <td>
+                        <span class="badge @(item.IsExpense ? "badge-expense" : "badge-replenishment")">@item.TypeLabel</span>
+                    </td>
+                    <td>@item.ImprestFundName</td>
+                    <td>@item.CategoryName</td>
+                    <td>
+                        @item.Description
+                        @if (item.IsDemoData) { <span class="badge badge-demo" style="margin-left:6px;">DEMO</span> }
+                    </td>
+                    <td class="right @(item.IsExpense ? "text-red" : "text-emerald")" style="font-weight:700;">@item.SignedAmountDisplay</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (_items.Count == 0)
+    {
+        <p class="muted" style="text-align:center; padding:24px;">No transactions match the current filter criteria.</p>
+    }
+</div>
+
+<p class="muted">Audit Integrity: Financial transactions are immutable ledger entries and cannot be silently deleted.</p>
+
+@code {
+    private List<FundBalanceSummary> _funds = new();
+    private List<TransactionItem> _items = new();
+    private string _search = string.Empty;
+    private int _fundId;
+    private string _type = "All";
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _funds = await FinDeskService.GetFundsAsync();
+        await ApplyFiltersAsync();
+    }
+
+    private async Task OnSearchInputAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        await ApplyFiltersAsync();
+    }
+
+    private async Task OnFundChangedAsync(ChangeEventArgs e)
+    {
+        _fundId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        await ApplyFiltersAsync();
+    }
+
+    private async Task OnTypeChangedAsync(ChangeEventArgs e)
+    {
+        _type = e.Value?.ToString() ?? "All";
+        await ApplyFiltersAsync();
+    }
+
+    private async Task OnFromChangedAsync(ChangeEventArgs e)
+    {
+        _fromDate = DateTime.TryParse(e.Value?.ToString(), out var dt) ? dt : null;
+        await ApplyFiltersAsync();
+    }
+
+    private async Task OnToChangedAsync(ChangeEventArgs e)
+    {
+        _toDate = DateTime.TryParse(e.Value?.ToString(), out var dt) ? dt : null;
+        await ApplyFiltersAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        _search = string.Empty;
+        _fundId = 0;
+        _type = "All";
+        _fromDate = null;
+        _toDate = null;
+        await ApplyFiltersAsync();
+    }
+
+    private async Task ApplyFiltersAsync()
+    {
+        TransactionKind? kind = _type switch
+        {
+            "Expense" => TransactionKind.Expense,
+            "Replenishment" => TransactionKind.Replenishment,
+            _ => null
+        };
+        int? fund = _fundId > 0 ? _fundId : null;
+        _items = await FinDeskService.GetTransactionsAsync(_fromDate, _toDate, kind, fund, _search);
+    }
+}

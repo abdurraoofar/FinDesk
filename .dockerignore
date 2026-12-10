@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/publish/
+.git/
+.vs/
+tests/
+*.db
+*.db-shm
+*.db-wal
+*.user

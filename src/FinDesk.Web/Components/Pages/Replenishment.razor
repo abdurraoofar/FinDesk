@@ -1,0 +1,152 @@
+@page "/replenishment"
+@inject IFinDeskService FinDeskService
+@inject WebHeaderNotifier HeaderNotifier
+
+<div class="page-header">
+    <div>
+        <h1>Petty Cash Replenishment</h1>
+        <p class="subtitle">Top up an imprest fund, generate a replenishment reference, and immediately update available cash</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert alert-error">@_error</div> }
+@if (!string.IsNullOrWhiteSpace(_success)) { <div class="alert alert-success">@_success</div> }
+
+<div class="split-2" style="grid-template-columns: 1fr 1.4fr;">
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:14px;">Add Cash Replenishment</h2>
+
+        <div class="equation-strip" style="grid-template-columns: 1fr 1fr; background:var(--emerald-soft); border-color:var(--emerald-border);">
+            <div>
+                <div class="kpi-label text-emerald">Current Available</div>
+                <strong class="text-emerald" style="font-size:17px;">@CurrencyFormatter.Format(CurrentAvailable)</strong>
+            </div>
+            <div class="right">
+                <div class="kpi-label text-emerald">After Top-Up</div>
+                <strong style="font-size:17px;">@CurrencyFormatter.Format(CurrentAvailable + Math.Max(0, _amount))</strong>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Target Imprest Fund *</label>
+            <select @bind="_fundId">
+                @foreach (var f in _funds)
+                {
+                    <option value="@f.FundId">@f.Name (@f.AvailableBalanceDisplay)</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label>Amount (₹) *</label>
+                <input type="number" step="0.01" @bind="_amount" @bind:event="oninput" />
+            </div>
+            <div class="form-group">
+                <label>Date *</label>
+                <input type="date" @bind="_date" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Reference Number *</label>
+            <div class="input-row">
+                <input type="text" @bind="_reference" />
+                <button class="btn btn-secondary" type="button" @onclick="AutoRefAsync">Generate</button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Funding Source / Notes</label>
+            <textarea rows="3" @bind="_notes"></textarea>
+        </div>
+
+        <div class="actions-row">
+            <button class="btn btn-primary" @onclick="SaveAsync">Save Replenishment</button>
+            <button class="btn btn-secondary" type="button" @onclick="Clear">Clear</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">Replenishment History</h2>
+        <p class="muted" style="margin:0 0 12px;">Recorded cash top-ups across imprest funds</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Reference #</th>
+                    <th>Fund</th>
+                    <th>Notes</th>
+                    <th class="right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _history)
+                {
+                    <tr>
+                        <td>@item.Date.ToString("dd MMM yyyy")</td>
+                        <td>@item.ReferenceOrVoucher</td>
+                        <td>@item.ImprestFundName</td>
+                        <td>@item.Description</td>
+                        <td class="right text-emerald" style="font-weight:700;">@item.SignedAmountDisplay</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_history.Count == 0)
+        {
+            <p class="muted" style="text-align:center; margin-top:16px;">No replenishments recorded yet.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private List<FundBalanceSummary> _funds = new();
+    private List<TransactionItem> _history = new();
+    private int _fundId;
+    private decimal _amount;
+    private DateTime _date = DateTime.Today;
+    private string _reference = string.Empty;
+    private string _notes = string.Empty;
+    private string? _error;
+    private string? _success;
+
+    private decimal CurrentAvailable => _funds.FirstOrDefault(f => f.FundId == _fundId)?.AvailableBalance ?? 0m;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _funds = await FinDeskService.GetFundsAsync();
+        if (_fundId == 0 && _funds.Count > 0) _fundId = _funds[0].FundId;
+        _history = await FinDeskService.GetReplenishmentHistoryAsync();
+        if (string.IsNullOrWhiteSpace(_reference)) _reference = await FinDeskService.GenerateNextReferenceNumberAsync();
+    }
+
+    private async Task AutoRefAsync() => _reference = await FinDeskService.GenerateNextReferenceNumberAsync();
+
+    private void Clear()
+    {
+        _error = _success = null;
+        _amount = 0;
+        _notes = string.Empty;
+        _date = DateTime.Today;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            var saved = await FinDeskService.AddReplenishmentAsync(_fundId, _amount, _date, _reference, _notes);
+            _amount = 0;
+            _notes = string.Empty;
+            _reference = await FinDeskService.GenerateNextReferenceNumberAsync();
+            await LoadAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = $"Replenishment '{saved.ReferenceNumber}' (+{CurrencyFormatter.Format(saved.Amount)}) added. Updated available cash: {CurrencyFormatter.Format(CurrentAvailable)}.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

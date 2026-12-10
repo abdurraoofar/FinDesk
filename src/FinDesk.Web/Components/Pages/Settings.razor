@@ -1,0 +1,130 @@
+@page "/settings"
+@inject IFinDeskService FinDeskService
+@inject WebHeaderNotifier HeaderNotifier
+
+<div class="page-header">
+    <div>
+        <h1>Application Settings</h1>
+        <p class="subtitle">Manage company profile, INR currency configuration, and demonstration dataset details</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert alert-error">@_error</div> }
+@if (!string.IsNullOrWhiteSpace(_success)) { <div class="alert alert-success">@_success</div> }
+
+<div class="split-equal">
+    <div class="card">
+        <h2 class="card-title" style="margin-bottom:14px;">Company &amp; Currency Configuration</h2>
+
+        <div class="form-group">
+            <label>Company Name *</label>
+            <input type="text" @bind="_companyName" />
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label>Currency Code</label>
+                <input type="text" value="@_currencyCode" readonly style="background:#f8fafc;" />
+            </div>
+            <div class="form-group">
+                <label>Currency Symbol</label>
+                <input type="text" value="@_currencySymbol" readonly style="background:#f8fafc;" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Demo Information Notice</label>
+            <textarea rows="3" @bind="_demoInfo"></textarea>
+        </div>
+
+        <p class="muted">Last updated: @_lastUpdated</p>
+
+        <button class="btn btn-primary" @onclick="SaveAsync">Save Company Settings</button>
+    </div>
+
+    <div class="card">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <h2 class="card-title" style="margin:0;">Demonstration Environment</h2>
+            <span class="badge badge-demo">FICTIONAL DEMO</span>
+        </div>
+
+        <div class="alert alert-demo" style="display:block;">
+            <div style="font-weight:700; margin-bottom:6px;">Seeded Fictional Dataset:</div>
+            <div>• Company: Meridian Apex Trading Pvt. Ltd. (Fictional Demo)</div>
+            <div>• Initial Petty Cash Allocation: ₹20,000.00</div>
+            <div>• Stationery: ₹1,500.00 | Transportation: ₹1,000.00</div>
+            <div>• Food: ₹500.00 | Office Maintenance: ₹2,000.00</div>
+            <div style="margin-top:6px; font-weight:700; color:#065f46;">• Expected Remaining Cash: ₹15,000.00</div>
+        </div>
+
+        <div class="form-group">
+            <label>SQLite Database Storage Path</label>
+            <input type="text" value="@FinDeskService.DatabasePath" readonly style="background:#f8fafc;" />
+        </div>
+
+        @if (!_confirmReset)
+        {
+            <button class="btn btn-danger-outline" @onclick="() => _confirmReset = true">Reset Database to Demo Data...</button>
+        }
+        else
+        {
+            <div class="alert alert-error">
+                <strong>Confirm Reset?</strong> This replaces all records with the original ₹20,000 / ₹15,000 demo dataset.
+                <div class="actions-row" style="margin-top:10px;">
+                    <button class="btn btn-danger-outline" @onclick="ResetAsync">Yes, Reset Now</button>
+                    <button class="btn btn-secondary" @onclick="() => _confirmReset = false">Cancel</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string _companyName = string.Empty;
+    private string _currencyCode = "INR";
+    private string _currencySymbol = "₹";
+    private string _demoInfo = string.Empty;
+    private string _lastUpdated = string.Empty;
+    private bool _confirmReset;
+    private string? _error;
+    private string? _success;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var s = await FinDeskService.GetSettingsAsync();
+        _companyName = s.CompanyName;
+        _currencyCode = s.CurrencyCode;
+        _currencySymbol = s.CurrencySymbol;
+        _demoInfo = s.DemoInformation;
+        _lastUpdated = s.UpdatedAt.ToString("dd MMM yyyy, hh:mm tt");
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            var updated = await FinDeskService.UpdateSettingsAsync(_companyName, _currencyCode, _currencySymbol, _demoInfo);
+            _lastUpdated = updated.UpdatedAt.ToString("dd MMM yyyy, hh:mm tt");
+            await HeaderNotifier.NotifyAsync();
+            _success = "Company settings saved to SQLite database.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task ResetAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            await FinDeskService.ResetDemoDataAsync();
+            _confirmReset = false;
+            await LoadAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = "Database reset to fictional demonstration dataset (₹15,000.00 available cash).";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

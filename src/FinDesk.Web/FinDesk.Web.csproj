@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\FinDesk.App\Models\**\*.cs" LinkBase="Shared\Models" />
+    <Compile Include="..\FinDesk.App\Data\**\*.cs" LinkBase="Shared\Data" />
+    <Compile Include="..\FinDesk.App\Services\CurrencyFormatter.cs" Link="Shared\Services\CurrencyFormatter.cs" />
+    <Compile Include="..\FinDesk.App\Services\IFinDeskService.cs" Link="Shared\Services\IFinDeskService.cs" />
+    <Compile Include="..\FinDesk.App\Services\FinDeskService.cs" Link="Shared\Services\FinDeskService.cs" />
+    <Compile Include="..\FinDesk.App\Services\PdfReportExporter.cs" Link="Shared\Services\PdfReportExporter.cs" />
+  </ItemGroup>
+
+</Project>

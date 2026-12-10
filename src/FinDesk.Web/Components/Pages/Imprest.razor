@@ -1,0 +1,420 @@
+@page "/imprest"
+@inject IFinDeskService FinDeskService
+@inject WebHeaderNotifier HeaderNotifier
+
+<div class="page-header">
+    <div>
+        <h1>Imprest Fund Management</h1>
+        <p class="subtitle">Create imprest funds, record initial allocations, log petty cash expenses &amp; replenishments, and inspect running balances</p>
+    </div>
+    <button class="btn btn-secondary" @onclick="LoadAsync">↻ Refresh</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-error">@_error</div>
+}
+@if (!string.IsNullOrWhiteSpace(_success))
+{
+    <div class="alert alert-success">@_success</div>
+}
+
+<div class="kpi-grid">
+    <div class="card">
+        <div class="kpi-label">Initial Allocations</div>
+        <div class="kpi-value">@CurrencyFormatter.Format(_funds.Sum(f => f.InitialBalance))</div>
+    </div>
+    <div class="card">
+        <div class="kpi-label">Total Replenishments</div>
+        <div class="kpi-value text-emerald">@CurrencyFormatter.Format(_funds.Sum(f => f.TotalReplenishments))</div>
+    </div>
+    <div class="card">
+        <div class="kpi-label">Total Expenses</div>
+        <div class="kpi-value text-red">@CurrencyFormatter.Format(_funds.Sum(f => f.TotalExpenses))</div>
+    </div>
+    <div class="card card-emerald">
+        <div class="kpi-label text-emerald">Available Imprest Cash</div>
+        <div class="kpi-value text-emerald">@CurrencyFormatter.Format(_funds.Sum(f => f.AvailableBalance))</div>
+    </div>
+</div>
+
+<div class="split-2">
+    <div>
+        <div class="card">
+            <h2 class="card-title">Imprest Funds Overview</h2>
+            <p class="muted" style="margin:0 0 12px;">Click a fund row to inspect its running balance and post operations</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Fund Name</th>
+                        <th class="right">Initial</th>
+                        <th class="right">Replenished</th>
+                        <th class="right">Expenses</th>
+                        <th class="right">Available</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in _funds)
+                    {
+                        <tr class="@(_selectedFund?.FundId == f.FundId ? "selected-row" : "")" style="cursor:pointer;" @onclick="() => SelectFundAsync(f)">
+                            <td>@f.Code</td>
+                            <td style="font-weight:600;">
+                                @f.Name
+                                @if (f.IsDemoData) { <span class="badge badge-demo" style="margin-left:6px;">DEMO</span> }
+                            </td>
+                            <td class="right">@f.InitialBalanceDisplay</td>
+                            <td class="right">@f.TotalReplenishmentsDisplay</td>
+                            <td class="right">@f.TotalExpensesDisplay</td>
+                            <td class="right text-emerald" style="font-weight:700;">@f.AvailableBalanceDisplay</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (_selectedFund is not null)
+        {
+            <div class="card">
+                <div class="page-header" style="margin-bottom:12px;">
+                    <div>
+                        <h2 class="card-title">@_selectedFund.Name</h2>
+                        <p class="muted" style="margin:0;">@_selectedFund.Description</p>
+                    </div>
+                    <div class="cash-pill">Available: <strong>@_selectedFund.AvailableBalanceDisplay</strong></div>
+                </div>
+
+                <div class="equation-strip">
+                    <div><div class="kpi-label">Initial</div><strong>@_selectedFund.InitialBalanceDisplay</strong></div>
+                    <div><div class="kpi-label">+ Replenishments</div><strong class="text-emerald">@_selectedFund.TotalReplenishmentsDisplay</strong></div>
+                    <div><div class="kpi-label">- Expenses</div><strong class="text-red">@_selectedFund.TotalExpensesDisplay</strong></div>
+                    <div><div class="kpi-label">= Available</div><strong class="text-emerald">@_selectedFund.AvailableBalanceDisplay</strong></div>
+                </div>
+
+                @if (_selectedFund.InitialBalance == 0)
+                {
+                    <div class="alert alert-demo" style="justify-content:space-between;">
+                        <span><strong>₹0.00 Opening Balance:</strong> Record initial cash allocation:</span>
+                        <div class="input-row" style="width:260px;">
+                            <input type="number" step="0.01" @bind="_allocationAmount" placeholder="Amount ₹" />
+                            <button class="btn btn-primary" @onclick="RecordAllocationAsync">Allocate</button>
+                        </div>
+                    </div>
+                }
+
+                <div class="tabs">
+                    <button class="tab-btn @(_ledgerTab == 0 ? "active" : "")" @onclick="() => _ledgerTab = 0">Transaction History</button>
+                    <button class="tab-btn @(_ledgerTab == 1 ? "active" : "")" @onclick="() => _ledgerTab = 1">Expenses (@_selectedExpenses.Count)</button>
+                    <button class="tab-btn @(_ledgerTab == 2 ? "active" : "")" @onclick="() => _ledgerTab = 2">Replenishments (@_selectedReplenishments.Count)</button>
+                </div>
+
+                @if (_ledgerTab == 0)
+                {
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Ref / Voucher</th>
+                                <th>Type</th>
+                                <th>Category / Source</th>
+                                <th>Description</th>
+                                <th class="right">Amount</th>
+                                <th class="right">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _ledger)
+                            {
+                                <tr>
+                                    <td>@row.Date.ToString("dd MMM yyyy")</td>
+                                    <td>@row.ReferenceOrVoucher</td>
+                                    <td>
+                                        <span class="badge @(row.IsExpense ? "badge-expense" : row.IsReplenishment ? "badge-replenishment" : "badge-allocation")">@row.TypeLabel</span>
+                                    </td>
+                                    <td>@row.CategoryOrSource</td>
+                                    <td>@row.Description</td>
+                                    <td class="right @(row.IsExpense ? "text-red" : row.IsReplenishment ? "text-emerald" : "text-blue")" style="font-weight:700;">@row.SignedAmountDisplay</td>
+                                    <td class="right" style="font-weight:700;">@row.RunningBalanceDisplay</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else if (_ledgerTab == 1)
+                {
+                    <table>
+                        <thead><tr><th>Date</th><th>Voucher #</th><th>Category</th><th>Description</th><th class="right">Amount</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in _selectedExpenses)
+                            {
+                                <tr>
+                                    <td>@item.Date.ToString("dd MMM yyyy")</td>
+                                    <td>@item.ReferenceOrVoucher</td>
+                                    <td>@item.CategoryName</td>
+                                    <td>@item.Description</td>
+                                    <td class="right text-red" style="font-weight:700;">@item.AmountDisplay</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <table>
+                        <thead><tr><th>Date</th><th>Reference #</th><th>Notes</th><th class="right">Amount</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in _selectedReplenishments)
+                            {
+                                <tr>
+                                    <td>@item.Date.ToString("dd MMM yyyy")</td>
+                                    <td>@item.ReferenceOrVoucher</td>
+                                    <td>@item.Description</td>
+                                    <td class="right text-emerald" style="font-weight:700;">@item.AmountDisplay</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">Imprest Operations</h2>
+        <p class="muted" style="margin:0 0 12px;">Active fund: <strong>@(_selectedFund?.Name ?? "None")</strong></p>
+
+        <div class="tabs">
+            <button class="tab-btn @(_opTab == 0 ? "active" : "")" @onclick="() => _opTab = 0">Add Expense</button>
+            <button class="tab-btn @(_opTab == 1 ? "active" : "")" @onclick="() => _opTab = 1">Replenish</button>
+            <button class="tab-btn @(_opTab == 2 ? "active" : "")" @onclick="() => _opTab = 2">New Fund</button>
+        </div>
+
+        @if (_opTab == 0)
+        {
+            <div class="form-group">
+                <label>Category *</label>
+                <select @bind="_expCategoryId">
+                    @foreach (var c in _categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Amount (₹) *</label>
+                    <input type="number" step="0.01" @bind="_expAmount" @bind:event="oninput" />
+                </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" @bind="_expDate" />
+                </div>
+            </div>
+            @if (_selectedFund is not null && _expAmount > _selectedFund.AvailableBalance)
+            {
+                <div class="alert alert-error" style="padding:8px 10px; font-size:12px;">
+                    Amount exceeds available cash (@_selectedFund.AvailableBalanceDisplay) and will be blocked.
+                </div>
+            }
+            <div class="form-group">
+                <label>Voucher # *</label>
+                <div class="input-row">
+                    <input type="text" @bind="_expVoucher" />
+                    <button class="btn btn-secondary" type="button" @onclick="RegenerateVoucherAsync">Auto</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description *</label>
+                <textarea rows="3" @bind="_expDescription"></textarea>
+            </div>
+            <button class="btn btn-primary" @onclick="SaveExpenseAsync">Record Petty Cash Expense</button>
+        }
+        else if (_opTab == 1)
+        {
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Amount (₹) *</label>
+                    <input type="number" step="0.01" @bind="_repAmount" />
+                </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" @bind="_repDate" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Reference # *</label>
+                <div class="input-row">
+                    <input type="text" @bind="_repRef" />
+                    <button class="btn btn-secondary" type="button" @onclick="RegenerateRefAsync">Auto</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Funding Source / Notes</label>
+                <textarea rows="3" @bind="_repNotes"></textarea>
+            </div>
+            <button class="btn btn-primary" @onclick="SaveReplenishmentAsync">Add Cash Replenishment</button>
+        }
+        else
+        {
+            <div class="form-group">
+                <label>Fund Name *</label>
+                <input type="text" @bind="_newFundName" />
+            </div>
+            <div class="form-group">
+                <label>Fund Code *</label>
+                <input type="text" @bind="_newFundCode" />
+            </div>
+            <div class="form-group">
+                <label>Initial Cash Allocation (₹) *</label>
+                <input type="number" step="0.01" @bind="_newFundInitial" />
+            </div>
+            <div class="form-group">
+                <label>Description / Notes</label>
+                <textarea rows="3" @bind="_newFundDesc"></textarea>
+            </div>
+            <button class="btn btn-primary" @onclick="CreateFundAsync">Create Imprest Fund</button>
+        }
+    </div>
+</div>
+
+@code {
+    private List<FundBalanceSummary> _funds = new();
+    private List<ExpenseCategory> _categories = new();
+    private FundBalanceSummary? _selectedFund;
+    private List<ImprestLedgerEntry> _ledger = new();
+    private List<TransactionItem> _selectedExpenses = new();
+    private List<TransactionItem> _selectedReplenishments = new();
+
+    private int _ledgerTab;
+    private int _opTab;
+    private string? _error;
+    private string? _success;
+
+    private decimal _allocationAmount;
+
+    private int _expCategoryId;
+    private decimal _expAmount;
+    private DateTime _expDate = DateTime.Today;
+    private string _expVoucher = string.Empty;
+    private string _expDescription = string.Empty;
+
+    private decimal _repAmount;
+    private DateTime _repDate = DateTime.Today;
+    private string _repRef = string.Empty;
+    private string _repNotes = string.Empty;
+
+    private string _newFundName = string.Empty;
+    private string _newFundCode = string.Empty;
+    private decimal _newFundInitial;
+    private string _newFundDesc = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var prevId = _selectedFund?.FundId;
+        _funds = await FinDeskService.GetFundsAsync();
+        _categories = await FinDeskService.GetCategoriesAsync();
+        if (_expCategoryId == 0 && _categories.Count > 0)
+            _expCategoryId = _categories[0].Id;
+
+        _selectedFund = prevId.HasValue
+            ? _funds.FirstOrDefault(f => f.FundId == prevId.Value) ?? _funds.FirstOrDefault()
+            : _funds.FirstOrDefault();
+
+        if (string.IsNullOrWhiteSpace(_expVoucher))
+            _expVoucher = await FinDeskService.GenerateNextVoucherNumberAsync();
+        if (string.IsNullOrWhiteSpace(_repRef))
+            _repRef = await FinDeskService.GenerateNextReferenceNumberAsync();
+        if (string.IsNullOrWhiteSpace(_newFundCode))
+            _newFundCode = await FinDeskService.GenerateNextFundCodeAsync();
+
+        await LoadSelectedLedgerAsync();
+    }
+
+    private async Task SelectFundAsync(FundBalanceSummary fund)
+    {
+        _selectedFund = fund;
+        await LoadSelectedLedgerAsync();
+    }
+
+    private async Task LoadSelectedLedgerAsync()
+    {
+        if (_selectedFund is null) return;
+        _ledger = await FinDeskService.GetFundLedgerAsync(_selectedFund.FundId);
+        var txs = await FinDeskService.GetTransactionsAsync(fundId: _selectedFund.FundId);
+        _selectedExpenses = txs.Where(t => t.IsExpense).ToList();
+        _selectedReplenishments = txs.Where(t => t.IsReplenishment).ToList();
+    }
+
+    private async Task RecordAllocationAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            if (_selectedFund is null) return;
+            var updated = await FinDeskService.RecordInitialAllocationAsync(_selectedFund.FundId, _allocationAmount);
+            _allocationAmount = 0;
+            await LoadAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = $"Initial allocation of {CurrencyFormatter.Format(updated.InitialBalance)} recorded.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task SaveExpenseAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            if (_selectedFund is null) throw new InvalidOperationException("Select an imprest fund.");
+            var saved = await FinDeskService.AddExpenseAsync(_selectedFund.FundId, _expCategoryId, _expAmount, _expDescription, _expDate, _expVoucher);
+            _expAmount = 0;
+            _expDescription = string.Empty;
+            _expVoucher = await FinDeskService.GenerateNextVoucherNumberAsync();
+            await LoadAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = $"Expense '{saved.VoucherNumber}' ({CurrencyFormatter.Format(saved.Amount)}) recorded. Remaining balance: {_selectedFund?.AvailableBalanceDisplay}.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task SaveReplenishmentAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            if (_selectedFund is null) throw new InvalidOperationException("Select an imprest fund.");
+            var saved = await FinDeskService.AddReplenishmentAsync(_selectedFund.FundId, _repAmount, _repDate, _repRef, _repNotes);
+            _repAmount = 0;
+            _repNotes = string.Empty;
+            _repRef = await FinDeskService.GenerateNextReferenceNumberAsync();
+            await LoadAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = $"Replenishment '{saved.ReferenceNumber}' (+{CurrencyFormatter.Format(saved.Amount)}) added. New balance: {_selectedFund?.AvailableBalanceDisplay}.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task CreateFundAsync()
+    {
+        _error = _success = null;
+        try
+        {
+            var created = await FinDeskService.CreateImprestFundAsync(_newFundName, _newFundCode, _newFundInitial, _newFundDesc);
+            _newFundName = _newFundDesc = string.Empty;
+            _newFundInitial = 0;
+            _newFundCode = await FinDeskService.GenerateNextFundCodeAsync();
+            await LoadAsync();
+            _selectedFund = _funds.FirstOrDefault(f => f.FundId == created.Id);
+            await LoadSelectedLedgerAsync();
+            await HeaderNotifier.NotifyAsync();
+            _success = $"Imprest fund '{created.Name}' ({created.Code}) created with {CurrencyFormatter.Format(created.InitialBalance)}.";
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task RegenerateVoucherAsync() => _expVoucher = await FinDeskService.GenerateNextVoucherNumberAsync();
+    private async Task RegenerateRefAsync() => _repRef = await FinDeskService.GenerateNextReferenceNumberAsync();
+}
