@@ -3,6 +3,7 @@ using FinDesk.App.Data;
 using FinDesk.App.Services;
 using FinDesk.Web.Components;
 using FinDesk.Web.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,13 @@ if (!string.IsNullOrWhiteSpace(port))
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var configuredDbPath = Environment.GetEnvironmentVariable("FINDESK_DB_PATH");
 string dbPath;
@@ -54,6 +62,8 @@ using (var scope = app.Services.CreateScope())
     await service.InitializeAsync();
 }
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -61,6 +71,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseAntiforgery();
+app.MapStaticAssets();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "FinDesk.Web" }));
 
