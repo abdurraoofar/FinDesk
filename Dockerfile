@@ -9,7 +9,7 @@ COPY src/FinDesk.App/Models/ src/FinDesk.App/Models/
 COPY src/FinDesk.App/Data/ src/FinDesk.App/Data/
 COPY src/FinDesk.App/Services/CurrencyFormatter.cs src/FinDesk.App/Services/IFinDeskService.cs src/FinDesk.App/Services/FinDeskService.cs src/FinDesk.App/Services/PdfReportExporter.cs src/FinDesk.App/Services/
 
-RUN dotnet publish src/FinDesk.Web/FinDesk.Web.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/FinDesk.Web/FinDesk.Web.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
